@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- Dev-only: runs the real popup.html/popup.js against a stubbed chrome.* and a fake Jev. Serve the extension dir and open /test/harness.html. -->
+<meta charset="utf-8">
+<script type="module">
+import { evaluateJob } from "/lib/evaluate.js";
+
+const JD = `AI Engineer — Dubai, UAE
+Acme Analytics is hiring an AI Engineer to build LLM agents and RAG pipelines for enterprise clients.
+Requirements
+- 1+ years experience with Python and LangChain
+- Experience building RAG systems and FastAPI services
+- Strong SQL, Kubernetes exposure
+Nice to have
+- Terraform
+- Rust
+`;
+const RESUME = `Product Engineer - Sol Analytics
+Jul 2026 – Present
+Built on AWS CDK, React, TypeScript, Python, LangGraph, FastAPI.
+Product Designer - Tripssecure
+May 2025 – Present
+Email a@b.com +971 50 123 4567`;
+
+const fakeJev = async ({ questions }) => {
+  const answers = {};
+  const skillP = [0.95, 0.9, 0.85, 0.8, 0.5, 0.1, 0.05];
+  for (const [id, q] of Object.entries(questions)) {
+    if (q.type === "noul") answers[id] = { type: "noul", noul: 0.3 };
+    if (q.type === "score") answers[id] = { type: "score", score: id === "requirements" ? 3.1 : 2.6, confidence: 0.7 };
+  }
+  answers.role_family = { type: "choice", choice: "ai_engineer", confidence: 0.93, probabilities: { ai_engineer: 0.93, product_engineer: 0.07 } };
+  answers.seniority = { type: "choice", choice: "junior", confidence: 0.8, probabilities: { junior: 0.8, mid: 0.2 } };
+  answers.years_required = { type: "choice", choice: "0_1", confidence: 0.9, probabilities: { "0_1": 0.9, "2_3": 0.1 } };
+  answers.loc_AE = { type: "noul", noul: 0.97 };
+  answers.loc_IN = { type: "noul", noul: 0.01 };
+  answers.language_gate = { type: "noul", noul: 0.02 };
+  Object.keys(questions).filter((k) => k.startsWith("skill_")).forEach((k, i) => (answers[k] = { type: "noul", noul: skillP[i] ?? 0.2 }));
+  return { model: "jev-1.13.0 (fake)", answers };
+};
+
+const mem = {
+  settings: { jev: { apiKey: "test-key", baseUrl: "https://api.typesafe.ai", model: "jev-latest" } },
+  resume: { text: RESUME, name: "master.md", updatedAt: new Date().toISOString() },
+  jobs: [
+    { id: "a", title: "Machine Learning Engineer", company: "Globex", location: "Dubai", url: "https://example.com/a", score: 81, raw: 81, band: "strong", gates: [], components: [], skills: [], candYears: 2, model: "x", scoredAt: new Date().toISOString() },
+    { id: "b", title: "Senior Staff Designer", company: "Initech", location: "Berlin", url: "https://example.com/b", score: 38, raw: 66, band: "skip", gates: ["Senior/lead-level role (80%)"], components: [], skills: [], candYears: 2, model: "x", scoredAt: new Date().toISOString() },
+    { id: "c", title: "Product Designer", company: "Hooli", location: "Sharjah", url: "https://example.com/c", score: 58, raw: 58, band: "stretch", gates: [], components: [], skills: [], candYears: 2, model: "x", scoredAt: new Date().toISOString() },
+  ],
+};
+const pick = (keys) => Object.fromEntries([].concat(keys).map((k) => [k, mem[k]]));
+window.chrome = {
+  storage: { local: { get: async (k) => pick(k), set: async (o) => Object.assign(mem, o) } },
+  tabs: { query: async () => [{ id: 1 }], create: () => {} },
+  scripting: { executeScript: async () => [{ result: { title: "AI Engineer", company: "Acme Analytics", location: "Dubai, UAE", description: JD, source: "site", url: "https://example.com/jobs/ai-engineer" } }] },
+  runtime: {
+    openOptionsPage: () => {},
+    sendMessage: async (msg) => {
+      try {
+        const job = await evaluateJob({ job: msg.job, resumeText: mem.resume.text, settings: mem.settings }, { call: fakeJev });
+        mem.jobs = [job, ...mem.jobs.filter((j) => j.id !== job.id)];
+        return { ok: true, job };
+      } catch (e) { return { ok: false, error: e.message }; }
+    },
+  },
+};
+const html = (await (await fetch("/popup.html")).text()).replace("<head>", '<head><base href="/">');
+document.open(); document.write(html); document.close();
+</script>

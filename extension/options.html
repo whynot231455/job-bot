@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Fit Ranker options</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="options">
+  <h1>Job Fit Ranker</h1>
+  <p class="muted">Scores each job /100 against your resume using TypeSafe's Jev. Everything is stored locally in this browser.</p>
+
+  <section class="card">
+    <h2>1. Jev connection</h2>
+    <label class="f"><span>Provider</span>
+      <select id="provider">
+        <option value="openrouter">OpenRouter (native Jev) — recommended</option>
+        <option value="typesafe">TypeSafe direct (native Jev)</option>
+        <option value="chat">Chat model (OpenRouter / OpenAI-compatible)</option>
+      </select></label>
+    <p class="muted small" id="provider-note"></p>
+    <div class="grid">
+      <label class="f"><span>Base URL</span><input type="url" id="baseUrl"></label>
+      <label class="f"><span>Model</span><input type="text" id="model"></label>
+    </div>
+    <label class="f"><span>API key <a class="small" id="keyLink" href="https://console.typesafe.ai/keys" target="_blank" rel="noopener">(get one)</a></span>
+      <input type="password" id="apiKey" autocomplete="off" placeholder="paste your API key"></label>
+    <p class="muted small">The key is stored unencrypted in <code>chrome.storage.local</code> on this machine and only sent to the Base URL above. Saving asks Chrome to let the extension reach that host.</p>
+    <div class="row"><button class="btn" id="test">Test connection</button><span id="test-status" class="status small"></span></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Master resume (.md)</h2>
+    <div class="row wrap">
+      <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain">
+      <span class="muted small" id="resume-meta"></span>
+    </div>
+    <textarea id="resume" rows="12" placeholder="…or paste the markdown here"></textarea>
+    <p class="muted small">Email addresses and phone numbers are stripped before the resume is sent to Jev. Estimated experience: <strong id="years">–</strong> (from dated roles; override below).</p>
+  </section>
+
+  <section class="card">
+    <h2>3. Your profile</h2>
+    <div class="grid">
+      <label class="f"><span>Countries you can work in (ISO codes)</span><input type="text" id="countries" placeholder="AE, IN"></label>
+      <label class="f"><span>Languages you speak</span><input type="text" id="languages" placeholder="English, Malayalam, Hindi"></label>
+      <label class="f"><span>Years of experience (blank = auto)</span><input type="number" id="years-override" min="0" step="0.1"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4. Scoring</h2>
+    <p class="muted small">Points out of 100 for each factor (rescaled if they don't total 100). Currently totals <strong id="wtotal">100</strong>.</p>
+    <div class="grid" id="weights"></div>
+    <h3>How much each role family is worth to you (0–1)</h3>
+    <div class="grid" id="roles"></div>
+    <div class="grid">
+      <label class="f"><span>“Strong” from</span><input type="number" id="strong" min="0" max="100"></label>
+      <label class="f"><span>“Stretch” from</span><input type="number" id="stretch" min="0" max="100"></label>
+      <label class="f"><span>Cap when a hard gate hits</span><input type="number" id="gateCap" min="0" max="100"></label>
+    </div>
+  </section>
+
+  <div class="row" style="margin-top:18px">
+    <button class="btn primary" id="save">Save</button>
+    <button class="btn ghost" id="reset">Reset scoring to defaults</button>
+    <span id="save-status" class="status"></span>
+  </div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Fit Ranker</title>
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup">
+  <div class="top">
+    <h1>Job Fit Ranker <span class="muted small" id="ver"></span></h1>
+    <button class="icon" id="open-options" title="Options" aria-label="Open options">⚙</button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-score" aria-selected="true" aria-controls="pane-score">Score</button>
+    <button class="tab" role="tab" id="tab-rank" aria-selected="false" aria-controls="pane-rank">Ranking <span id="count" class="muted"></span></button>
+  </div>
+
+  <div class="pane" id="pane-score" role="tabpanel" aria-labelledby="tab-score">
+    <div id="setup" class="banner hidden"></div>
+    <div id="page" class="page"></div>
+    <div class="row">
+      <button class="btn primary" id="score-btn">Score this job</button>
+      <button class="btn ghost" id="paste-toggle">Paste text instead</button>
+    </div>
+    <div id="paste" class="hidden" style="display:flex;flex-direction:column;gap:8px">
+      <div class="row">
+        <label class="f" style="flex:1"><span class="small muted">Title</span><input type="text" id="p-title"></label>
+        <label class="f" style="flex:1"><span class="small muted">Company</span><input type="text" id="p-company"></label>
+      </div>
+      <label class="f"><span class="small muted">Location</span><input type="text" id="p-location" placeholder="e.g. Dubai, UAE or Remote"></label>
+      <label class="f"><span class="small muted">Job description</span><textarea id="p-desc" rows="6"></textarea></label>
+      <button class="btn" id="paste-score">Score pasted text</button>
+    </div>
+    <div id="error" class="error hidden" role="alert"></div>
+    <div id="result"></div>
+  </div>
+
+  <div class="pane hidden" id="pane-rank" role="tabpanel" aria-labelledby="tab-rank">
+    <div class="row">
+      <span class="muted small" id="rank-sub"></span>
+      <span class="spacer"></span>
+      <button class="btn" id="export">Export CSV</button>
+      <button class="btn danger" id="clear">Clear all</button>
+    </div>
+    <ol class="rank" id="rank"></ol>
+    <p class="muted" id="rank-empty">No jobs scored yet. Open a job page and press “Score this job”.</p>
+  </div>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

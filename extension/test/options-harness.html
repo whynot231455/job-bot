@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- Dev-only: real options.html/options.js with stubbed chrome.* (saved settings = OpenRouter base URL + jev-latest, as in the bug report). -->
+<meta charset="utf-8">
+<script type="module">
+const mem = { settings: { jev: { provider: "chat", baseUrl: "https://openrouter.ai/api/v1", model: "typesafe/jev-1.14", apiKey: "sk-or-test" } } };
+const pick = (k) => Object.fromEntries([].concat(k).map((x) => [x, mem[x]]));
+window.chrome = {
+  storage: { local: { get: async (k) => pick(k), set: async (o) => Object.assign(mem, o) } },
+  permissions: { request: async () => true, contains: async () => true },
+};
+const html = (await (await fetch("/options.html")).text()).replace("<head>", '<head><base href="/">');
+document.open(); document.write(html); document.close();
+</script>

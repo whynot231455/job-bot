@@ -1,0 +1,54 @@
+# Job Fit Ranker (Jev) — Chrome extension
+
+Open a job posting, click the extension, get a **score out of 100** for how well it fits the experience in your master resume. Every job you score goes into a ranked list.
+
+It uses [Jev](https://typesafe.ai/blog/introducing-system-one-models-and-jev) from TypeSafe, either natively (`POST https://api.typesafe.ai/v1/systemone`) or through OpenRouter's chat API.
+
+## Install
+
+1. `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → choose this `extension` folder.
+2. The options page opens. Pick a **Provider**, paste the key, load `noel-master-resume-data.md`, check the profile, press **Save** (Chrome will ask to allow access to the provider's host; say yes), then **Test connection**.
+   - **OpenRouter (native Jev), recommended**: Base URL `https://openrouter.ai/api`, model `typesafe/jev-1.14` (pinned) or `~typesafe/jev-latest`, key from [openrouter.ai/keys](https://openrouter.ai/keys). OpenRouter serves Jev's native System One endpoint (`POST /api/v1/systemone`), so you get typed, calibrated answers with your OpenRouter credits. Jev models are hidden from OpenRouter's normal model list (their output type is "decisions"); the connection test looks the model up directly.
+   - **TypeSafe direct (native Jev)**: Base URL `https://api.typesafe.ai`, model `jev-latest`, key from [console.typesafe.ai/keys](https://console.typesafe.ai/keys) (early access).
+   - **Chat model (fallback)**: any ordinary chat model on OpenRouter or an OpenAI-compatible endpoint. The model is asked to write its probabilities as JSON (`lib/chatAdapter.js`), which are converted to the same typed answers. These are the model's own estimates, not Jev's. **Do not use `typesafe/jev-router` here**: it is a router that forwards your request to other vendors' models (for example OpenAI's), not Jev itself.
+3. Open a job page (LinkedIn, Indeed, Glassdoor, Naukri, Bayt or any page with the JD), click the icon → **Score this job**.
+
+Tips: if the page text is noisy, select the job description first; selected text wins. "Paste text instead" works on any page, including ones Chrome won't let extensions read.
+
+## How the score works
+
+Jev doesn't write text; it answers typed questions with probabilities. So the extension sends one request containing:
+
+- `state.candidate_resume`: your resume with emails and phone numbers removed
+- `state.job_posting`: title, company, location, description
+- fixed questions (score / choice / yes-no) plus one yes/no per tech skill found in the posting ("the resume shows hands-on experience with *langchain*")
+
+Plain code (`lib/scoring.js`) turns the answers into points, so you can see exactly why a job got its number:
+
+| Factor | Default pts | From |
+|---|---|---|
+| Tech skills | 25 | per-skill yes/no probabilities; must-haves count double nice-to-haves |
+| Required qualifications | 20 | Jev score 0–4 |
+| Past work vs duties | 15 | Jev score 0–4 |
+| Experience level | 15 | stated minimum years (vs your years, computed from dated roles in the resume) or seniority |
+| Role family | 15 | AI eng / UI-UX / product eng / data / other, weighted by your preference |
+| Location & logistics | 10 | in an allowed country, remote-friendly, or unknown |
+
+**Hard gates** cap the score at 40: needs 4+ more years than you have, senior/lead role, a required language you don't speak, or location outside your allowed countries and not remote. **70+ = strong, 50–69 = stretch, below = skip.** All weights, thresholds, countries and languages are editable in options. Jev's raw answers are saved with each job, so pressing Save after changing weights, thresholds or years re-ranks your saved jobs instantly with no new API calls (adding a new country, or editing the resume, needs a fresh score of those jobs). Defaults mirror `config.yaml` in the CLI.
+
+## Limits to know about
+
+- This measures fit to the posting, not your odds of being hired. Jev's probabilities aren't guaranteed to be calibrated (their docs say so for noul answers); treat 5-point differences as noise. A "low confidence" tag appears when Jev was unsure on several graded questions.
+- Tech skills come from a fixed list of ~300 terms (`lib/lexicon.js`). A skill outside the list isn't scored individually, though it still informs the graded questions.
+- The posting is untrusted web text. Jev can't take actions, but a hostile posting could still skew its answers.
+- Your API key is stored unencrypted in `chrome.storage.local` on this machine. The resume (without contact details) and the posting text are sent to the Base URL you configure, and nowhere else. Scored jobs are kept locally (latest 500).
+- Site selectors for LinkedIn/Indeed/etc. depend on their current markup and will break over time; the extension falls back to structured `JobPosting` data, then page text.
+
+## Develop
+
+```
+cd extension
+node --test test/*.test.js     # scoring, parsing, Jev client (fake model, no network)
+```
+
+`test/options-harness.html` does the same for the options page. `test/harness.html` runs the real popup against stubbed `chrome.*` and a fake Jev: serve this folder (`python -m http.server 8765`) and open `/test/harness.html`.

@@ -1,0 +1,6 @@
+{
+  "name": "job-fit-ranker-extension",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test test/*.test.js" }
+}

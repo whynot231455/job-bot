@@ -1,0 +1,70 @@
+# job-bot configuration
+paths:
+  master: "C:/Users/shibu/Downloads/Resumes/Master/noel-master-resume-data.md"
+  prompts_file: "C:/Users/shibu/OneDrive/Desktop/prompts for resume.txt"
+  out_dir: "out"
+  db: "jobbot.db"
+
+llm:
+  # Any OpenAI-compatible /chat/completions endpoint. Default: OpenCode Zen.
+  base_url: "https://opencode.ai/zen/v1"
+  api_key_env: "OPENCODE_API_KEY"
+  # Run `jobbot models` to list what the endpoint serves, then set these.
+  models:
+    fast: ""     # JD extraction / requirement matching
+    writer: ""   # resume writing
+    judge: ""    # fact-check judge (ideally a different model from writer)
+  judge_enabled: true
+  temperature_writer: 0.4
+  timeout_s: 120
+
+resume:
+  target_pages: 1
+  max_pages: 2
+  second_page_min_fill: 0.30     # if 2 pages, page 2 must be at least this full
+  template: "jake"               # Jake Gutierrez template as .docx: letter, 0.5in margins, 11pt/10pt
+  font: "Times New Roman"
+  font_pt: 11.0
+  min_font_pt: 10.0
+  include_summary: false         # Jake has no summary section
+  include_languages: false       # add spoken languages to Technical Skills when true
+  max_attempts: 3                # writer <-> guard loops
+  max_bullets_per_role: 4
+  min_bullets_per_role: 2
+  max_projects: 3
+  max_bullets_per_project: 3
+  max_certs: 6
+  location: "Sharjah, UAE"
+  contact_fields: [phone, email, linkedin, github]   # add `location` or `portfolio` if you want them (the row may wrap)
+  default_phone: "uae"           # uae | india (override with --phone)
+
+jobs:
+  searches:
+    - term: "AI Engineer"
+      locations: ["Dubai, UAE", "Sharjah, UAE", "Abu Dhabi, UAE", "India"]
+    - term: "Machine Learning Engineer"
+      locations: ["Dubai, UAE", "India"]
+    - term: "UI UX Designer"
+      locations: ["Dubai, UAE", "Sharjah, UAE", "India"]
+    - term: "Product Designer"
+      locations: ["Dubai, UAE", "India"]
+    - term: "AI Engineer remote"
+      locations: ["Remote"]
+  sites: ["linkedin", "indeed", "glassdoor", "google", "bayt", "naukri"]
+  results_per_search: 25
+  hours_old: 168
+  fetch_descriptions: true      # needed for scoring; slower
+  title_exclude: ["senior", 'sr\.', "lead", "principal", "director", "head of", "vp ", "manager", "staff "]
+  title_include: ["ai", "ml", "machine learning", "genai", "llm", "data", "ui", "ux", "design", "product", "engineer", "developer", "analyst"]
+
+scoring:
+  strong_threshold: 7.0
+  stretch_threshold: 5.0
+  gate_cap: 4.0
+  weights: {must: 0.40, nice: 0.15, experience: 0.20, role: 0.15, logistics: 0.10}
+  role_weights: {ai_engineer: 1.0, ui_ux: 1.0, product_engineer: 0.7, data_analyst: 0.6, other: 0.2}
+  profile:
+    allowed_countries: ["AE", "IN"]   # where you can work without sponsorship (edit!)
+    remote_ok: true
+    spoken_languages: ["English", "Malayalam", "Hindi"]
+    years_experience: null            # null = computed from master dates

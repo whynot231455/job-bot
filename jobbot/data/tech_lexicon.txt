@@ -1,0 +1,213 @@
+java
+kotlin
+scala
+rust
+golang
+ruby
+php
+perl
+c++
+c#
+.net
+dotnet
+spring boot
+django
+flask
+laravel
+angular
+svelte
+nuxt
+jquery
+bootstrap
+redux
+graphql
+grpc
+kafka
+rabbitmq
+pyspark
+hadoop
+hive
+airflow
+dbt
+snowflake
+databricks
+bigquery
+redshift
+synapse
+tableau
+looker
+qlik
+metabase
+superset
+excel
+matlab
+stata
+spss
+pandas
+numpy
+scikit-learn
+sklearn
+tensorflow
+pytorch
+keras
+xgboost
+lightgbm
+hugging face
+huggingface
+opencv
+yolo
+bert
+llama
+mistral
+gemini
+gpt
+chatgpt
+openai
+anthropic
+claude
+copilot
+pinecone
+weaviate
+milvus
+faiss
+qdrant
+elasticsearch
+opensearch
+solr
+mongodb
+cassandra
+redis
+dynamodb
+couchdb
+oracle
+sql server
+mysql
+mariadb
+sqlite
+postgres
+neo4j
+kubernetes
+k8s
+docker
+terraform
+ansible
+jenkins
+gitlab
+circleci
+argocd
+helm
+prometheus
+grafana
+datadog
+splunk
+new relic
+azure
+gcp
+google cloud
+sagemaker
+bedrock
+vertex ai
+azure ml
+lambda
+ec2
+ecs
+eks
+cloudformation
+heroku
+netlify
+cloudflare
+firebase
+linux
+bash
+powershell
+unix
+nginx
+apache
+kibana
+logstash
+jira
+confluence
+asana
+trello
+notion
+slack
+sketch
+invision
+zeplin
+adobe xd
+photoshop
+illustrator
+after effects
+premiere
+indesign
+blender
+unity
+unreal
+webflow
+wordpress
+shopify
+salesforce
+hubspot
+sap
+servicenow
+workday
+tensorrt
+onnx
+cuda
+mlflow
+kubeflow
+weights & biases
+wandb
+langsmith
+llamaindex
+crewai
+autogen
+semantic kernel
+ros2
+gazebo
+arduino
+raspberry pi
+selenium
+cypress
+jest
+junit
+postman
+swagger
+openapi
+websocket
+microservices
+devops
+sre
+agile
+scrum
+kanban
+six sigma
+a/b testing
+seo
+google analytics
+mixpanel
+amplitude
+braze
+iot
+blockchain
+solidity
+web3
+ethereum
+nlp
+computer vision
+reinforcement learning
+time series
+forecasting
+bayesian
+pymc
+recommendation systems
+fine-tuning
+fine tuning
+lora
+rlhf
+prompt engineering
+accessibility
+wcag
+design thinking
+design sprint
+a11y
