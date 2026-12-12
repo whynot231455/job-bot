@@ -7,7 +7,7 @@ It uses [Jev](https://typesafe.ai/blog/introducing-system-one-models-and-jev) fr
 ## Install
 
 1. `chrome://extensions` → turn on **Developer mode** → **Load unpacked** → choose this `extension` folder.
-2. The options page opens. Pick a **Provider**, paste the key, load `noel-master-resume-data.md`, check the profile, press **Save** (Chrome will ask to allow access to the provider's host; say yes), then **Test connection**.
+2. The options page opens with **OpenRouter** selected. Get an [API key](https://openrouter.ai/keys), paste it, load your own resume as Markdown or plain text, and press **Save** (allow access to the provider's host), then **Test connection**. Optionally set your countries, languages and scoring preferences.
    - **OpenRouter (native Jev), recommended**: Base URL `https://openrouter.ai/api`, model `typesafe/jev-1.14` (pinned) or `~typesafe/jev-latest`, key from [openrouter.ai/keys](https://openrouter.ai/keys). OpenRouter serves Jev's native System One endpoint (`POST /api/v1/systemone`), so you get typed, calibrated answers with your OpenRouter credits. Jev models are hidden from OpenRouter's normal model list (their output type is "decisions"); the connection test looks the model up directly.
    - **TypeSafe direct (native Jev)**: Base URL `https://api.typesafe.ai`, model `jev-latest`, key from [console.typesafe.ai/keys](https://console.typesafe.ai/keys) (early access).
    - **Chat model (fallback)**: any ordinary chat model on OpenRouter or an OpenAI-compatible endpoint. The model is asked to write its probabilities as JSON (`lib/chatAdapter.js`), which are converted to the same typed answers. These are the model's own estimates, not Jev's. **Do not use `typesafe/jev-router` here**: it is a router that forwards your request to other vendors' models (for example OpenAI's), not Jev itself.
@@ -34,7 +34,9 @@ Plain code (`lib/scoring.js`) turns the answers into points, so you can see exac
 | Role family | 15 | AI eng / UI-UX / product eng / data / other, weighted by your preference |
 | Location & logistics | 10 | in an allowed country, remote-friendly, or unknown |
 
-**Hard gates** cap the score at 40: needs 4+ more years than you have, senior/lead role, a required language you don't speak, or location outside your allowed countries and not remote. **70+ = strong, 50–69 = stretch, below = skip.** All weights, thresholds, countries and languages are editable in options. Jev's raw answers are saved with each job, so pressing Save after changing weights, thresholds or years re-ranks your saved jobs instantly with no new API calls (adding a new country, or editing the resume, needs a fresh score of those jobs). Defaults mirror `config.yaml` in the CLI.
+**Hard gates** cap the score at 40: a stated minimum more than three years above your experience, a required language you don't list, or a location outside your selected countries and not remote. Location and language filters are skipped when left blank, and all role families have equal default weight. Seniority is compared with your experience instead of automatically excluding senior roles. **70+ = strong, 50–69 = stretch, below = skip.** Weights, thresholds, countries and languages are editable in options. Saved answers allow re-ranking without another API call when possible; changing location or language preferences, or editing the resume, may require a fresh score.
+
+Under **Role experience**, choose a career field and rate any relevant role families; switch fields to rate more. These ratings influence the role-family component, while unrated roles remain neutral. Adding or removing rated role families requires a fresh job score; changing an existing rating can reuse the saved answers. Older customized role weights remain active until you add a rating or reset scoring defaults.
 
 ## Limits to know about
 

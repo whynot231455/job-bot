@@ -32,7 +32,7 @@ export async function evaluateJob({ job, resumeText, settings }, { call = callMo
       .filter(Boolean).concat("", description).join("\n"),
   };
   const res = await call({ ...cfg.jev, state, questions });
-  const candYears = Number(cfg.profile.yearsOverride) || yearsExperience(resumeText, now);
+  const candYears = cfg.profile.yearsOverride == null ? yearsExperience(resumeText, now) : Number(cfg.profile.yearsOverride);
   const result = computeScore({ answers: res.answers, skills, candYears, settings: cfg });
   return {
     id: hashId(job.url || `${job.title}|${job.company}|${description.slice(0, 200)}`),
@@ -44,6 +44,8 @@ export async function evaluateJob({ job, resumeText, settings }, { call = callMo
     model: res.model || cfg.jev.model,
     usage: res.usage || null,
     scoredAt: now.toISOString(),
+    questionProfile: { allowedCountries: cfg.profile.allowedCountries, languages: cfg.profile.languages },
+    questionRoles: Object.keys(cfg.scoring.roleRatings).sort(),
     answers: res.answers, // raw Jev answers, so weights/thresholds can change without another API call
     ...result,
   };
@@ -57,11 +59,16 @@ export async function evaluateJob({ job, resumeText, settings }, { call = callMo
 export function rescoreJob(job, settings) {
   if (!job.answers) return null;
   const cfg = mergeSettings(settings);
+  const roleKeys = Object.keys(cfg.scoring.roleRatings).sort();
+  if (roleKeys.length && JSON.stringify(roleKeys) !== JSON.stringify(job.questionRoles)) return null;
+  for (const key of ["allowedCountries", "languages"]) {
+    if (cfg.profile[key].length && JSON.stringify(cfg.profile[key]) !== JSON.stringify(job.questionProfile?.[key])) return null;
+  }
   try {
     const result = computeScore({
       answers: job.answers,
       skills: job.skills.map(({ term, tier }) => ({ term, tier })),
-      candYears: Number(cfg.profile.yearsOverride) || job.candYears,
+      candYears: cfg.profile.yearsOverride == null ? job.candYears : Number(cfg.profile.yearsOverride),
       settings: cfg,
     });
     return { ...job, ...result };

@@ -1,6 +1,6 @@
 // Turns Jev's answers into a 0-100 job-fit score. Same shape as jobbot/scoring.py: the model answers,
 // plain code does the arithmetic, hard gates cap the score.
-import { ROLE_FAMILIES } from "./defaults.js";
+import { CAREER_ROLES, ROLE_FAMILIES } from "./defaults.js";
 import { SCORE_MAX } from "./questions.js";
 
 const LABELS = {
@@ -11,7 +11,7 @@ const LABELS = {
   role: "Role family",
   logistics: "Location & logistics",
 };
-const SENIORITY_FIT = { entry: 1, junior: 1, mid: 0.5, senior: 0.1, lead: 0.05, unspecified: 0.7 };
+const SENIORITY_YEARS = { entry: 0, junior: 1, mid: 3, senior: 5, lead: 7 };
 const MIN_YEARS = { not_stated: null, "0_1": 1, "2_3": 2, "4_5": 4, "6_plus": 6 };
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const pct = (p) => `${Math.round(p * 100)}%`;
@@ -55,36 +55,46 @@ export function computeScore({ answers, skills, candYears, settings }) {
 
   // Role family: expected role weight under Jev's probabilities.
   const rp = probs(answers, "role_family");
-  const roleFrac = clamp01(Object.entries(rp).reduce((t, [k, p]) => t + p * (sc.roleWeights[k] ?? sc.roleWeights.other ?? 0.2), 0));
+  let roleFrac = clamp01(Object.entries(rp).reduce((t, [k, p]) => t + p * (sc.roleWeights[k] ?? sc.roleWeights.other ?? 1), 0));
   const [roleTop, roleTopP] = topOf(rp);
+  let roleNote = `${ROLE_FAMILIES[roleTop]?.label ?? roleTop} (${pct(roleTopP)})`;
+  const ratedRoles = Object.entries(sc.roleRatings).filter(([key]) => CAREER_ROLES[key]);
+  if (ratedRoles.length) {
+    const matches = ratedRoles.map(([key, rating]) => ({ key, rating: clamp01(Number(rating)), p: noul(answers, `career_${key}`) }));
+    const best = matches.reduce((a, b) => b.p > a.p ? b : a);
+    roleFrac = best.p * best.rating + (1 - best.p);
+    roleNote = `${CAREER_ROLES[best.key]}: ${pct(best.p)} match; experience rating ${pct(best.rating)}`;
+  }
   if (typeof answers.role_family.confidence === "number") confs.push(answers.role_family.confidence);
 
-  // Experience: stated minimum years if any, otherwise seniority; seniority 3+ is a gate.
+  // Compare stated experience, or an approximate seniority expectation, with the candidate.
   const sp2 = probs(answers, "seniority");
   const yp = probs(answers, "years_required");
   const [yTop] = topOf(yp);
   const minYears = MIN_YEARS[yTop] ?? null;
   let expFrac;
   if (minYears === null) {
-    expFrac = Object.entries(sp2).reduce((t, [k, p]) => t + p * (SENIORITY_FIT[k] ?? 0.7), 0);
+    expFrac = Object.entries(sp2).reduce((t, [k, p]) => {
+      const expected = SENIORITY_YEARS[k];
+      if (expected === undefined) return t + p * 0.7;
+      const gap = expected - candYears;
+      return t + p * (gap <= 0 ? 1 : gap <= 1 ? 0.8 : gap <= 2 ? 0.5 : gap <= 3 ? 0.25 : 0);
+    }, 0);
   } else {
     const gap = minYears - candYears;
     expFrac = gap <= 0 ? 1 : gap <= 1 ? 0.8 : gap <= 2 ? 0.5 : gap <= 3 ? 0.25 : 0;
     if (gap > 3) gates.push(`Needs ${minYears}+ years, you have about ${candYears}`);
   }
-  const seniorP = (sp2.senior || 0) + (sp2.lead || 0);
-  if (seniorP >= 0.5) gates.push(`Senior/lead-level role (${pct(seniorP)})`);
   for (const id of ["seniority", "years_required"]) if (typeof answers[id].confidence === "number") confs.push(answers[id].confidence);
 
   // Logistics: allowed country, or remote-friendly, or unknown (neutral).
   const allowed = settings.profile.allowedCountries;
   const locP = Math.max(0, ...allowed.map((cc) => noul(answers, `loc_${cc}`)));
-  const remoteP = noul(answers, "remote_open");
-  const unknownP = noul(answers, "location_unknown");
-  const logiFrac = Math.max(locP, remoteP, 0.6 * unknownP);
-  if (logiFrac < 0.25) gates.push(`Not based in ${allowed.join("/")} and not remote-friendly`);
-  const langP = noul(answers, "language_gate");
-  if (langP >= 0.7) gates.push(`Requires a language you don't list (${pct(langP)})`);
+  const remoteP = allowed.length ? noul(answers, "remote_open") : 0;
+  const unknownP = allowed.length ? noul(answers, "location_unknown") : 0;
+  const logiFrac = allowed.length ? Math.max(locP, remoteP, 0.6 * unknownP) : 1;
+  if (allowed.length && logiFrac < 0.25) gates.push(`Not based in ${allowed.join("/")} and not remote-friendly`);
+  if (settings.profile.languages.length && noul(answers, "language_gate") >= 0.7) gates.push(`Requires a language you don't list (${pct(noul(answers, "language_gate"))})`);
 
   const fr = { skills: skillsFrac, requirements: reqFrac, responsibilities: respFrac, experience: expFrac, role: roleFrac, logistics: logiFrac };
   const wsum = Object.values(sc.weights).reduce((a, b) => a + b, 0) || 100;
@@ -93,8 +103,8 @@ export function computeScore({ answers, skills, candYears, settings }) {
     requirements: `${Number(req.score).toFixed(1)} / ${SCORE_MAX}`,
     responsibilities: `${Number(resp.score).toFixed(1)} / ${SCORE_MAX}`,
     experience: minYears === null ? `no stated minimum; you ~${candYears} yrs` : `needs ${minYears}+ yrs; you ~${candYears} yrs`,
-    role: `${ROLE_FAMILIES[roleTop]?.label ?? roleTop} (${pct(roleTopP)})`,
-    logistics: locP >= remoteP ? `in-country ${pct(locP)}` : `remote-friendly ${pct(remoteP)}`,
+    role: roleNote,
+    logistics: !allowed.length ? "no location preference set" : locP >= remoteP ? `in-country ${pct(locP)}` : `remote-friendly ${pct(remoteP)}`,
   };
   const components = Object.keys(fr).map((key) => {
     const max = (sc.weights[key] / wsum) * 100;

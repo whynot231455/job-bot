@@ -1,6 +1,6 @@
 // The typed questions sent to Jev. State has two labelled parts, `candidate_resume` and `job_posting`;
 // Jev only answers (probabilities), code does all arithmetic (see scoring.js).
-import { COUNTRY_NAMES, ROLE_FAMILIES } from "./defaults.js";
+import { CAREER_ROLES, COUNTRY_NAMES, ROLE_FAMILIES } from "./defaults.js";
 import { LEXICON } from "./lexicon.js";
 
 export const MAX_SKILLS = 14;
@@ -90,23 +90,25 @@ export function buildQuestions({ settings, skills }) {
         "6_plus": "6 or more years",
       },
     },
-    language_gate: {
-      type: "noul",
-      instructions: `\`job_posting\` makes fluency in a human language other than ${languages.join(", ")} a requirement (for example Arabic, French or German).`,
-    },
-    remote_open: {
-      type: "noul",
-      instructions: `The job in \`job_posting\` can be done remotely by someone living in ${joinNames(allowedCountries)}.`,
-    },
-    location_unknown: {
-      type: "noul",
-      instructions: "`job_posting` does not say where the job is based or whether it is remote.",
-    },
   };
+  if (languages.length) q.language_gate = {
+    type: "noul",
+    instructions: `\`job_posting\` makes fluency in a human language other than ${languages.join(", ")} a requirement.`,
+  };
+  if (allowedCountries.length) {
+    q.remote_open = { type: "noul", instructions: `The job in \`job_posting\` can be done remotely by someone living in ${joinNames(allowedCountries)}.` };
+    q.location_unknown = { type: "noul", instructions: "`job_posting` does not say where the job is based or whether it is remote." };
+  }
   for (const cc of allowedCountries) {
     q[`loc_${cc}`] = {
       type: "noul",
       instructions: `The job in \`job_posting\` is based in ${nameOf(cc)}.`,
+    };
+  }
+  for (const key of Object.keys(settings.scoring.roleRatings)) {
+    if (CAREER_ROLES[key]) q[`career_${key}`] = {
+      type: "noul",
+      instructions: `The primary work in \`job_posting\` belongs to the role family ${CAREER_ROLES[key]}.`,
     };
   }
   skills.forEach((s, i) => {

@@ -1,4 +1,4 @@
-import { PROVIDERS, ROLE_FAMILIES, mergeSettings } from "./lib/defaults.js";
+import { CAREER_FIELDS, PROVIDERS, mergeSettings } from "./lib/defaults.js";
 import { chatBase } from "./lib/chatAdapter.js";
 import { modelsEndpoint, normalizeBase, openRouterSlug, resolveProvider } from "./lib/jev.js";
 import { yearsExperience } from "./lib/resume.js";
@@ -11,6 +11,30 @@ const FACTORS = {
   experience: "Experience level", role: "Role family", logistics: "Location & logistics",
 };
 const list = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+let roleRatings = {};
+let legacyRoleWeights = {};
+
+function showRoles() {
+  const field = CAREER_FIELDS[$("#career-field").value];
+  $("#roles").replaceChildren(...Object.entries(field.roles).map(([key, label]) => {
+    const wrap = document.createElement("label");
+    wrap.className = "f";
+    const span = document.createElement("span");
+    span.textContent = label;
+    const select = document.createElement("select");
+    for (const [value, text] of [["", "Not rated"], ["0.25", "Exploring"], ["0.5", "Some experience"], ["0.75", "Experienced"], ["1", "Highly experienced"]]) {
+      select.add(new Option(text, value));
+    }
+    select.value = roleRatings[key] == null ? "" : String(roleRatings[key]);
+    select.addEventListener("change", () => {
+      if (select.value === "") delete roleRatings[key];
+      else roleRatings[key] = Number(select.value);
+    });
+    wrap.append(span, select);
+    return wrap;
+  }));
+}
+$("#career-field").addEventListener("change", showRoles);
 
 function numberField(id, label, value, min, max, step) {
   const wrap = document.createElement("label");
@@ -35,7 +59,14 @@ function fill(settings) {
   $("#stretch").value = settings.scoring.stretch;
   $("#gateCap").value = settings.scoring.gateCap;
   $("#weights").replaceChildren(...Object.entries(FACTORS).map(([k, l]) => numberField(`w-${k}`, l, settings.scoring.weights[k], 0, 100, 1)));
-  $("#roles").replaceChildren(...Object.entries(ROLE_FAMILIES).map(([k, v]) => numberField(`r-${k}`, v.label, settings.scoring.roleWeights[k], 0, 1, 0.05)));
+  roleRatings = { ...settings.scoring.roleRatings };
+  legacyRoleWeights = { ...settings.scoring.roleWeights };
+  $("#legacy-roles").hidden = Object.values(legacyRoleWeights).every((weight) => weight === 1);
+  const fieldSelect = $("#career-field");
+  const currentField = fieldSelect.value;
+  fieldSelect.replaceChildren(...Object.entries(CAREER_FIELDS).map(([key, field]) => new Option(field.label, key)));
+  if (CAREER_FIELDS[currentField]) fieldSelect.value = currentField;
+  showRoles();
   for (const k of Object.keys(FACTORS)) $(`#w-${k}`).addEventListener("input", updateTotal);
   updateTotal();
   describeProvider();
@@ -89,7 +120,8 @@ function read() {
     scoring: {
       strong: num("#strong", 70), stretch: num("#stretch", 50), gateCap: num("#gateCap", 40),
       weights: Object.fromEntries(Object.keys(FACTORS).map((k) => [k, num(`#w-${k}`, 0)])),
-      roleWeights: Object.fromEntries(Object.keys(ROLE_FAMILIES).map((k) => [k, num(`#r-${k}`, 0)])),
+      roleWeights: legacyRoleWeights,
+      roleRatings: { ...roleRatings },
     },
   });
 }
@@ -164,16 +196,17 @@ $("#test").addEventListener("click", async () => {
 $("#save").addEventListener("click", async () => {
   try {
     const s = read();
-    if (!s.profile.allowedCountries.length) return say("#save-status", "Add at least one country code.", false);
     if (s.scoring.stretch > s.scoring.strong) return say("#save-status", "“Stretch” must not be above “Strong”.", false);
     if (Object.values(s.scoring.weights).every((w) => w <= 0)) return say("#save-status", "At least one weight must be above 0.", false);
     const granted = await grantHost(s.jev.baseUrl);
     await saveSettings(s);
+    const previousResume = await getResume();
+    const resumeChanged = previousResume.text !== $("#resume").value;
     await saveResume($("#resume").value, ($("#file").files[0] || {}).name || (await getResume()).name || "pasted");
     // Re-rank saved jobs from their stored Jev answers; ones that can't be re-scored keep their old score.
     let rescored = 0, stale = 0;
     await mapJobs((j) => {
-      const r = rescoreJob(j, s);
+      const r = resumeChanged ? null : rescoreJob(j, s);
       if (r) rescored++; else stale++;
       return r || j;
     });

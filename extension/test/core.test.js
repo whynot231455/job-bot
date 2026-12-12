@@ -1,16 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
 import { redactResume, yearsExperience } from "../lib/resume.js";
 import { buildQuestions, detectSkills } from "../lib/questions.js";
 import { evaluateJob, rescoreJob } from "../lib/evaluate.js";
 import { systemOne, endpoint, modelsEndpoint, normalizeBase, JevError } from "../lib/jev.js";
 import { mergeSettings } from "../lib/defaults.js";
 
-const MASTER = "C:/Users/shibu/Downloads/Resumes/Master/noel-master-resume-data.md";
-const resume = existsSync(MASTER)
-  ? readFileSync(MASTER, "utf8")
-  : "Product Engineer - Sol Analytics\nJul 2026 – Present\nBuilt on AWS CDK, React, TypeScript, Python, LangGraph.\nEmail a@b.com +971 50 123 4567";
+const resume = "Product Engineer - Sol Analytics\nJul 2025 – Present\nBuilt on AWS CDK, React, TypeScript, Python, LangGraph.\nEmail a@b.com +971 50 123 4567";
 const NOW = new Date("2026-10-21T00:00:00Z");
 
 const JD_AI = `AI Engineer — Dubai, UAE
@@ -82,12 +78,45 @@ test("detectSkills splits must vs nice and prefers real terms", () => {
 
 test("buildQuestions: ids, types and per-country/skill questions", () => {
   const skills = [{ term: "python", tier: "must" }];
-  const q = buildQuestions({ settings: mergeSettings(), skills });
+  const q = buildQuestions({ settings: mergeSettings({ profile: { allowedCountries: ["AE", "IN"], languages: ["English"] } }), skills });
   for (const id of ["requirements", "responsibilities", "role_family", "seniority", "years_required", "language_gate", "remote_open", "location_unknown", "loc_AE", "loc_IN", "skill_0"]) {
     assert.ok(q[id], id);
   }
   assert.ok(q.requirements.criteria.length >= 2 && q.requirements.criteria.length <= 10);
   assert.equal(q.skill_0.type, "noul");
+});
+
+test("defaults are neutral and use OpenRouter without changing saved provider settings", () => {
+  const cfg = mergeSettings();
+  assert.equal(cfg.jev.baseUrl, "https://openrouter.ai/api");
+  assert.equal(cfg.jev.model, "typesafe/jev-1.14");
+  assert.deepEqual(cfg.profile.allowedCountries, []);
+  assert.deepEqual(cfg.profile.languages, []);
+  assert.ok(Object.values(cfg.scoring.roleWeights).every((w) => w === 1));
+  assert.equal(mergeSettings({ jev: { baseUrl: "https://api.typesafe.ai", model: "jev-latest" } }).jev.baseUrl, "https://api.typesafe.ai");
+  const q = buildQuestions({ settings: cfg, skills: [] });
+  assert.equal(q.language_gate, undefined);
+  assert.equal(q.remote_open, undefined);
+});
+
+test("experienced candidates are not capped merely for senior roles", async () => {
+  const call = fakeJev({ seniority: { type: "choice", probabilities: { senior: 1 } }, years_required: { type: "choice", probabilities: { "6_plus": 1 } } });
+  const r = await evaluateJob({ job: { description: JD_AI }, resumeText: resume, settings: { profile: { yearsOverride: 10 } } }, { call, now: NOW });
+  assert.equal(r.gates.length, 0);
+  assert.ok(r.score > 40);
+});
+
+test("career ratings affect matching roles and changed role selections require fresh answers", async () => {
+  const settings = { scoring: { roleRatings: { animation: 0.25, supply_chain: 0.75 } } };
+  const call = fakeJev({ career_animation: { type: "noul", noul: 1 }, career_supply_chain: { type: "noul", noul: 0 } });
+  const job = await evaluateJob({ job: { description: JD_AI }, resumeText: resume, settings }, { call, now: NOW });
+  assert.equal(job.components.find((c) => c.key === "role").fraction, 0.25);
+  const higher = rescoreJob(job, { scoring: { roleRatings: { animation: 1, supply_chain: 0.75 } } });
+  assert.equal(higher.components.find((c) => c.key === "role").fraction, 1);
+  assert.equal(rescoreJob(job, { scoring: { roleRatings: { animation: 1, logistics_ops: 1 } } }), null);
+  const q = buildQuestions({ settings: mergeSettings(settings), skills: [] });
+  assert.match(q.career_animation.instructions, /Animation/);
+  assert.match(q.career_supply_chain.instructions, /Supply chain/);
 });
 
 test("strong fit scores high, with the breakdown summing to the score", async () => {
@@ -108,8 +137,8 @@ test("senior role in the wrong country is gated and capped at 40", async () => {
     remote_open: { type: "noul", noul: 0.02 },
     location_unknown: { type: "noul", noul: 0.01 },
   });
-  const r = await evaluateJob({ job: { title: "Head of AI", url: "https://x/2", description: JD_AI }, resumeText: resume, settings: null }, { call, now: NOW });
-  assert.ok(r.gates.length >= 3, r.gates.join("|"));
+  const r = await evaluateJob({ job: { title: "Head of AI", url: "https://x/2", description: JD_AI }, resumeText: resume, settings: { profile: { allowedCountries: ["AE"], languages: ["English"] } } }, { call, now: NOW });
+  assert.ok(r.gates.length >= 2, r.gates.join("|"));
   assert.ok(r.score <= 40);
   assert.equal(r.band, "skip");
 });
@@ -160,7 +189,7 @@ test("rescoreJob re-ranks from stored answers with no API call", async () => {
   const again = rescoreJob(job, heavy);
   assert.equal(calls, 1);
   assert.notEqual(again.score, job.score);
-  assert.equal(again.score, Math.round(0.95 * 100 + 0.05 * 0.2 * 100)); // role probs 0.95 ai_engineer(1.0) + 0.05 other(0.2)
+  assert.equal(again.score, 100);
   assert.equal(again.id, job.id);
   // A newly added country was never asked of Jev -> cannot rescore, caller keeps the old score.
   assert.equal(rescoreJob(job, { profile: { allowedCountries: ["AE", "IN", "SA"] } }), null);
