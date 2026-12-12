@@ -5,6 +5,7 @@
 const mem = { settings: { jev: { provider: "chat", baseUrl: "https://openrouter.ai/api/v1", model: "typesafe/jev-1.14", apiKey: "sk-or-test" } } };
 const pick = (k) => Object.fromEntries([].concat(k).map((x) => [x, mem[x]]));
 window.chrome = {
+  runtime: { getManifest: () => ({ version: "0.7.1" }) },
   storage: { local: { get: async (k) => pick(k), set: async (o) => Object.assign(mem, o) } },
   permissions: { request: async () => true, contains: async () => true },
 };

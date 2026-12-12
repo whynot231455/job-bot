@@ -4,6 +4,7 @@ import { modelsEndpoint, normalizeBase, openRouterSlug, resolveProvider } from "
 import { yearsExperience } from "./lib/resume.js";
 import { rescoreJob } from "./lib/evaluate.js";
 import { getResume, getSettings, mapJobs, saveResume, saveSettings } from "./lib/storage.js";
+import { checkForUpdate, UPDATE_PAGE_URL } from "./lib/updates.js";
 
 const $ = (s) => document.querySelector(s);
 const FACTORS = {
@@ -224,6 +225,12 @@ $("#reset").addEventListener("click", () => {
 });
 
 (async () => {
+  $("#update-link").href = UPDATE_PAGE_URL;
+  checkForUpdate(chrome.runtime.getManifest().version, { storage: chrome.storage.local }).then((version) => {
+    if (!version) return;
+    $("#update-message").textContent = `Version ${version} is available.`;
+    $("#update-notice").classList.remove("hidden");
+  });
   const [settings, resume] = await Promise.all([getSettings(), getResume()]);
   fill(settings);
   $("#resume").value = resume.text;
