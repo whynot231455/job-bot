@@ -1,6 +1,7 @@
 import { hashId } from "./lib/evaluate.js";
 import { extractJobFromPage } from "./lib/pageExtract.js";
-import { clearJobs, getJobs, getResume, getSettings, removeJob } from "./lib/storage.js";
+import { clearJobs, getJobs, getResume, getSettings, importJobs, removeJob } from "./lib/storage.js";
+import { createRankingBackup, parseRankingBackup } from "./lib/backup.js";
 import { checkForUpdate, UPDATE_PAGE_URL } from "./lib/updates.js";
 
 const $ = (s) => document.querySelector(s);
@@ -147,6 +148,30 @@ $("#export").addEventListener("click", () => {
   const a = h("a", { href: URL.createObjectURL(blob), download: "job-ranking.csv" });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+$("#backup").addEventListener("click", async () => {
+  const backup = createRankingBackup(await getJobs());
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+  h("a", { href: url, download: "job-fit-rankings-backup.json" }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $("#backup-status").textContent = "Backup downloaded. It includes ranking details and model answers.";
+});
+$("#restore").addEventListener("click", () => $("#backup-file").click());
+$("#backup-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 10 * 1024 * 1024) throw new Error("Backup is too large (maximum 10 MB).");
+    const imported = parseRankingBackup(await file.text());
+    const added = await importJobs(imported);
+    await refreshJobs();
+    $("#backup-status").textContent = `Restored ${added} ranking${added === 1 ? "" : "s"}. Existing rankings were kept; the limit is 500.`;
+  } catch (error) {
+    $("#backup-status").textContent = `Could not restore: ${error.message}`;
+  } finally {
+    e.target.value = "";
+  }
 });
 
 let armed = null;

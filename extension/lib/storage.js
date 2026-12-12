@@ -1,4 +1,5 @@
 import { mergeSettings } from "./defaults.js";
+import { mergeRankings } from "./backup.js";
 
 const area = () => chrome.storage.local;
 
@@ -33,3 +34,12 @@ export const upsertJob = (job) => mutate((jobs) => [job, ...jobs.filter((j) => j
 export const mapJobs = (fn) => mutate((jobs) => jobs.map(fn));
 export const removeJob = (id) => mutate((jobs) => jobs.filter((j) => j.id !== id));
 export const clearJobs = () => mutate(() => []);
+export async function importJobs(imported) {
+  let added = 0;
+  await mutate((jobs) => {
+    const merged = mergeRankings(jobs, imported);
+    added = merged.added;
+    return merged.jobs;
+  });
+  return added;
+}

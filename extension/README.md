@@ -21,6 +21,8 @@ Starting in version 0.6.0, opening the popup checks the public GitHub manifest a
 
 To update an unpacked installation, download the latest repository from GitHub, replace the contents of the extension folder you originally loaded with the newer `extension` folder contents, then open `chrome://extensions` and click the reload icon for Job Fit Ranker. Keep the existing installation rather than removing it to retain its stored data. Versions before 0.6.0 cannot show this notice and must be updated manually once. Chrome Web Store installations use Chrome's automatic updates.
 
+Rankings, settings, and the resume are stored in the browser and remain available when the same extension installation is updated or reloaded. Removing the extension or installing it separately may lose access to that data. In the Ranking tab, **Back up rankings** downloads a JSON file; **Restore backup** merges its rankings into the current installation without overwriting existing jobs (up to 500 total). The backup includes job details and model answers, but not your resume, settings, or API key. The CSV export is for viewing and cannot be restored. Backups are useful before reinstalling or moving browsers; they are not automatic.
+
 ## How the score works
 
 Jev doesn't write text; it answers typed questions with probabilities. So the extension sends one request containing:

@@ -46,6 +46,12 @@
     </div>
     <ol class="rank" id="rank"></ol>
     <p class="muted" id="rank-empty">No jobs scored yet. Open a job page and press “Score this job”.</p>
+    <div class="row wrap">
+      <button class="btn" id="backup">Back up rankings</button>
+      <button class="btn" id="restore">Restore backup</button>
+      <input type="file" id="backup-file" accept=".json,application/json" class="hidden">
+    </div>
+    <p class="muted small" id="backup-status" role="status">Rankings stay saved when you reload the same installation. Back up before reinstalling.</p>
   </div>
   <script type="module" src="popup.js"></script>
 </body>
