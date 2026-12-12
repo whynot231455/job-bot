@@ -1,6 +1,7 @@
 import { hashId } from "./lib/evaluate.js";
 import { extractJobFromPage } from "./lib/pageExtract.js";
 import { clearJobs, getJobs, getResume, getSettings, removeJob } from "./lib/storage.js";
+import { checkForUpdate, UPDATE_PAGE_URL } from "./lib/updates.js";
 
 const $ = (s) => document.querySelector(s);
 function h(tag, props = {}, ...kids) {
@@ -163,6 +164,12 @@ $("#clear").addEventListener("click", async (e) => {
 // ---------- init ----------
 async function init() {
   $("#ver").textContent = `v${chrome.runtime.getManifest?.().version ?? ""}`;
+  checkForUpdate(chrome.runtime.getManifest().version, { storage: chrome.storage.local }).then((version) => {
+    if (!version) return;
+    const notice = $("#update-notice");
+    notice.replaceChildren(`Version ${version} is available. `, h("a", { href: UPDATE_PAGE_URL, target: "_blank", rel: "noopener" }, "Download and update"), ".");
+    notice.classList.remove("hidden");
+  });
   const [settings, resume] = await Promise.all([getSettings(), getResume()]);
   const missing = [!settings.jev.apiKey && "a Jev API key", !resume.text && "your master resume"].filter(Boolean);
   if (missing.length) {

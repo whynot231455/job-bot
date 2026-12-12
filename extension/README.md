@@ -15,6 +15,12 @@ It uses [Jev](https://typesafe.ai/blog/introducing-system-one-models-and-jev) fr
 
 Tips: if the page text is noisy, select the job description first; selected text wins. "Paste text instead" works on any page, including ones Chrome won't let extensions read.
 
+## Updates
+
+Starting in version 0.6.0, opening the popup checks the public GitHub manifest at most once every six hours and displays a notice when a newer version is available. The check sends no resume, job description or API key to GitHub. If GitHub is unavailable, scoring continues normally.
+
+To update an unpacked installation, download the latest repository from GitHub, replace the contents of the extension folder you originally loaded with the newer `extension` folder contents, then open `chrome://extensions` and click the reload icon for Job Fit Ranker. Keep the existing installation rather than removing it to retain its stored data. Versions before 0.6.0 cannot show this notice and must be updated manually once. Chrome Web Store installations use Chrome's automatic updates.
+
 ## How the score works
 
 Jev doesn't write text; it answers typed questions with probabilities. So the extension sends one request containing:

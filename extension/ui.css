@@ -45,6 +45,7 @@ body.popup { width: 430px; min-width: 430px; min-height: 260px; overflow-x: hidd
 .tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
 .pane { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
 .banner { background: var(--stretch-bg); color: var(--text); border: 1px solid var(--stretch); border-radius: 8px; padding: 8px 10px; }
+.update-notice { margin: 10px 14px; }
 .error { background: var(--skip-bg); border: 1px solid var(--skip); border-radius: 8px; padding: 8px 10px; }
 .page { padding: 10px 12px; background: var(--panel); border-radius: 10px; }
 .page .t { font-weight: 600; }
